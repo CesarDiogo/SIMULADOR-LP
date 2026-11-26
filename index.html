@@ -841,7 +841,16 @@ function addRow(){
   uid++;
   const ufExpPad=(document.getElementById('g_ufExpPadrao')||{}).value||'';
   const cidadePad=ufExpPad?((document.getElementById('g_cidadePadrao')||{}).value||''):'';
-  rows.push({id:uid,n:rows.length+1,produto:'',fat:DD.fat[0],exp:DD.exp[0],ufExp:ufExpPad,emb:DD.emb[1]||DD.emb[0],listaRep:'NÃO',frete:'',venda:'',cidade:cidadePad,mode:'preco',tgtAE:'',tgtAI:'',tgtAA:'',vendaMoeda:'USD'});
+  // linha nova copia Fat/Exp/Embalagem/Lista REP da última linha; destino vem do padrão (ou da última linha, se não houver padrão)
+  const last=rows[rows.length-1];
+  const pick=(v,list,def)=>(v&&list.includes(v))?v:def;
+  const fat=last?pick(last.fat,DD.fat,DD.fat[0]):DD.fat[0];
+  const exp=last?pick(last.exp,DD.exp,DD.exp[0]):DD.exp[0];
+  const emb=last?pick(last.emb,DD.emb,DD.emb[1]||DD.emb[0]):(DD.emb[1]||DD.emb[0]);
+  const listaRep=last?pick(last.listaRep,DD.listaRep,'NÃO'):'NÃO';
+  const ufExp=ufExpPad||(last?last.ufExp||'':'');
+  const cidade=ufExpPad?cidadePad:(last?last.cidade||'':'');
+  rows.push({id:uid,n:rows.length+1,produto:'',fat,exp,ufExp,emb,listaRep,frete:'',venda:'',cidade,mode:'preco',tgtAE:'',tgtAI:'',tgtAA:'',vendaMoeda:'USD'});
   renderAll();
 }
 
@@ -1155,10 +1164,15 @@ function refreshFreightMonth(){
 // Destino padrão (UF + Cidade): só faz sentido com tabela de frete carregada.
 // Preenche automaticamente toda linha nova ("+ Adicionar Produto"), sem mexer nas já existentes
 // (pra isso tem o botão "Aplicar a todas as linhas").
+// destino padrão fica salvo no aparelho (sobrevive a fechar o app)
+const DESTPAD_KEY='simlp_destpad_v1';
+function destPadLoad(){ try{ return JSON.parse(localStorage.getItem(DESTPAD_KEY))||{}; }catch(e){ return {}; } }
+function destPadSave(){ try{ localStorage.setItem(DESTPAD_KEY,JSON.stringify({uf:document.getElementById('g_ufExpPadrao').value,cidade:document.getElementById('g_cidadePadrao').value})); }catch(e){} }
 function refreshCidadePadrao(){
   const sel=document.getElementById('g_cidadePadrao'); if(!sel) return;
   const uf=document.getElementById('g_ufExpPadrao').value;
-  const keep=sel.value;
+  const saved=destPadLoad();
+  const keep=sel.value||(saved.uf===uf?saved.cidade||'':'');
   if(!uf){ sel.innerHTML='<option value="">— selecione a UF —</option>'; return; }
   const cs=citiesForAnyFat(uf);
   if(cs.length===0){ sel.innerHTML='<option value="">(sem cidades p/ esta UF)</option>'; return; }
@@ -1169,14 +1183,15 @@ function refreshDestPadrao(){
   if(wraps.some(w=>!w)) return;
   if(FB){
     wraps.forEach(w=>w.style.display='flex');
-    const keep=document.getElementById('g_ufExpPadrao').value;
+    const keep=document.getElementById('g_ufExpPadrao').value||destPadLoad().uf||'';
     document.getElementById('g_ufExpPadrao').innerHTML='<option value="">(nenhuma)</option>'+opt(DD.ufExp,keep);
     refreshCidadePadrao();
   } else {
     wraps.forEach(w=>w.style.display='none');
   }
 }
-document.getElementById('g_ufExpPadrao').addEventListener('change',refreshCidadePadrao);
+document.getElementById('g_ufExpPadrao').addEventListener('change',()=>{ refreshCidadePadrao(); destPadSave(); });
+document.getElementById('g_cidadePadrao').addEventListener('change',destPadSave);
 document.getElementById('destpad_aplicar').addEventListener('click',()=>{
   const ufExp=document.getElementById('g_ufExpPadrao').value;
   const cidade=document.getElementById('g_cidadePadrao').value;
@@ -1905,7 +1920,7 @@ showAppTab('preco');
 document.getElementById('app_ver').textContent=APP_VER;
 
 // carrega frete salvo (IndexedDB) de forma assíncrona
-(async()=>{ try{ const fr=await loadFreight(); if(fr&&fr.f&&fr.f.data){ applyFreight(fr.f); FBwhen=fr.when||null; FBNAME=fr.fname||''; refreshFreightMonth(); refreshDestPadrao(); setFreightInfo(); renderAll(); qcRefreshCidade(); qcRefreshFreightMonth(); qcCompute(); } }catch(e){} })();
+(async()=>{ try{ const fr=await loadFreight(); if(fr&&fr.f&&fr.f.data){ applyFreight(fr.f); FBwhen=fr.when||null; FBNAME=fr.fname||''; refreshFreightMonth(); refreshDestPadrao(); { const pu=document.getElementById('g_ufExpPadrao').value, pc=document.getElementById('g_cidadePadrao').value; if(pu) rows.forEach(r=>{ if(!r.produto&&!r.ufExp&&!r.cidade){ r.ufExp=pu; r.cidade=pc; } }); } setFreightInfo(); renderAll(); qcRefreshCidade(); qcRefreshFreightMonth(); qcCompute(); } }catch(e){} })();
 
 if('serviceWorker' in navigator){
   const hadController=!!navigator.serviceWorker.controller;

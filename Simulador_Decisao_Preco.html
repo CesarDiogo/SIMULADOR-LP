@@ -950,8 +950,7 @@ function buildMessage(interna,usdRef){
   const juros=isBRL?per.E2:per.D2, antcp=isBRL?per.G2:per.F2;
   const head=[interna?'---*Cotação Cibra — INTERNO*---':'---*Cotação Cibra*---'];
   if(isBRL && usdRef){
-    head.push('*Moeda*: valores em US$, converter pela PTAX do momento');
-    head.push('*PTAX de referência*: '+nfmt(qs[0].ptx));
+    head.push('*PTAX*: '+nfmt(qs[0].ptx)+' (referência; converter pela PTAX do dia)');
   } else {
     head.push('*Moeda*: '+qs[0].moeda+(isBRL?(' (PTAX '+nfmt(qs[0].ptx)+')'):' (PTAX do dia anterior ao vencimento)'));
   }

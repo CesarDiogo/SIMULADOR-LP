@@ -666,7 +666,7 @@ function solvePrice(g,row,tAE,tAI,tAA){
 }
 
 // ---------- UI ----------
-const APP_VER='v83';
+const APP_VER='v84';
 let rows=[];
 let uid=0;
 function opt(arr,sel){return arr.map(v=>`<option ${v===sel?'selected':''}>${v}</option>`).join('')}
@@ -851,7 +851,8 @@ document.getElementById('rows').addEventListener('input',e=>{
   const card=e.target.closest('.card'); const id=+card.dataset.id;
   const r=rows.find(x=>x.id===id); r[f]=e.target.value;
   // trocar Fat/UF muda a lista de cidades do frete -> re-renderiza a linha
-  if((f==='ufExp'||f==='fat') && FB){ r.cidade=''; renderAll(); return; }
+  // só limpa a cidade se ela não existir na lista do novo Fat/UF (antes apagava sempre)
+  if((f==='ufExp'||f==='fat') && FB){ if(r.cidade && !citiesFor(r.fat,r.ufExp).includes(r.cidade)) r.cidade=''; renderAll(); return; }
   renderResult(r);
   // update tag product name
   if(f==='produto'){card.querySelector('.card-tag').innerHTML=`Linha <b>#${r.n}</b>${r.produto?' · '+r.produto:''}`;}

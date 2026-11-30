@@ -318,7 +318,7 @@ datalist{display:none}
         <div class="field"><label>Lista REP?</label><select id="dt_listaRep"></select></div>
         <div class="field"><label>Lista de preço</label><select id="dt_moeda"></select></div>
         <div class="field"><label>Tipo Pgto <span style="color:var(--faint)">(opc)</span></label><select id="dt_tipo"></select></div>
-        <div class="field"><label>Faixas de pagamento <span style="color:var(--faint)">(Validade / Data Pgto, várias separadas por vírgula)</span></label><input id="dt_validade" type="text" placeholder="ex: 30/10/2026, 30/11/2026, 31/12/2026 · vazio = no vencimento da lista" autocomplete="off"></div>
+        <div class="field field-date"><label>Faixas de pagamento <span style="color:var(--faint)">(Validade / Data Pgto, várias separadas por vírgula)</span></label><div class="date-wrap"><input id="dt_validade" type="text" placeholder="ex: 30/10/2026, 30/11/2026, 31/12/2026 · vazio = no vencimento da lista" autocomplete="off"><div class="cal-btn-wrap" title="Adicionar data (pode marcar várias)">📅<input id="dt_validade_picker" type="date" class="cal-overlay"></div></div></div>
         <div class="field" id="dt_ddf_wrap" style="display:none"><label>Qtd DDF</label><select id="dt_ddf"></select></div>
         <div class="field"><label>P&amp;L mínimo <span style="color:var(--faint)">(US$, piso)</span></label><input type="number" step="0.01" id="dt_plmin" value="0" placeholder="vazio = sem piso"></div>
       </div>
@@ -378,7 +378,7 @@ datalist{display:none}
         <div class="field"><label>Lista REP? <span style="color:var(--faint)">(representante)</span></label><select id="qc_rep"></select></div>
         <div class="field" id="qc_comissao_wrap" style="display:none"><label>Comissão % <span style="color:var(--faint)">(auto, editável)</span></label><input type="number" step="0.01" id="qc_comissao" placeholder="ex: 1,5"></div>
         <div class="field"><label>Tipo Pgto</label><select id="qc_tipo"></select></div>
-        <div class="field"><label>Validade / Data Pgto</label><input id="qc_validade" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa (vazio = sem juros)" autocomplete="off"></div>
+        <div class="field"><label>Validade / Data Pgto</label><div class="date-wrap"><input id="qc_validade" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa (vazio = sem juros)" autocomplete="off"><div class="cal-btn-wrap" title="Escolher data">📅<input id="qc_validade_picker" type="date" class="cal-overlay"></div></div></div>
         <div class="field" id="qc_ddf_wrap" style="display:none"><label>Qtd DDF</label><select id="qc_ddf"></select></div>
         <div class="field"><label>Preço recebido <span style="color:var(--faint)">(US$)</span></label><input type="number" step="0.01" id="qc_preco" placeholder="ex: 677"></div>
         <div class="field"><label>Desconto médio <span style="color:var(--faint)">(US$)</span></label><input type="number" step="0.01" id="qc_desconto" placeholder="ex: 65"></div>
@@ -666,7 +666,7 @@ function solvePrice(g,row,tAE,tAI,tAA){
 }
 
 // ---------- UI ----------
-const APP_VER='v84';
+const APP_VER='v85';
 let rows=[];
 let uid=0;
 function opt(arr,sel){return arr.map(v=>`<option ${v===sel?'selected':''}>${v}</option>`).join('')}
@@ -1523,6 +1523,17 @@ function dtToggleDDF(){ document.getElementById('dt_ddf_wrap').style.display=doc
 document.getElementById('dt_tipo').addEventListener('change',dtToggleDDF);
 document.querySelector('.dtable-ctx').addEventListener('input',dtRenderTable);
 document.querySelector('.dtable-ctx').addEventListener('change',dtRenderTable);
+// calendário das faixas: cada data escolhida entra na lista (sem apagar as outras), ordenada e sem repetir
+document.getElementById('dt_validade_picker').addEventListener('change',e=>{
+  const iso=e.target.value; if(!iso) return;
+  const inp=document.getElementById('dt_validade');
+  const f=dtParseFaixas(inp.value);
+  if(!f.iso.includes(iso)) f.iso.push(iso);
+  f.iso.sort();
+  inp.value=f.iso.map(isoToBR).concat(f.bad).join(', ');
+  e.target.value='';
+  dtRenderTable();
+});
 document.getElementById('dt_addperiod').addEventListener('click',()=>{
   const unused=DD.periodo.find(p=>!dtPeriods.includes(p));
   if(!unused) return;
@@ -1890,6 +1901,15 @@ document.getElementById('qc_ctx').addEventListener('change',e=>{
   else if(id==='qc_ufExp'){ qcRefreshCidade(); qcAutoFatorIcms(); }
   else if(id==='qc_periodo'){ qcAutoFatorIcms(); qcRefreshFreightMonth(); }
   else if(id==='qc_rep'||id==='qc_tipo'){ qcToggleExtras(); }
+  qcCompute();
+});
+document.getElementById('qc_validade_picker').addEventListener('focus',()=>{
+  const iso=brToISO(document.getElementById('qc_validade').value);
+  if(iso) document.getElementById('qc_validade_picker').value=iso;
+});
+document.getElementById('qc_validade_picker').addEventListener('change',e=>{
+  const iso=e.target.value;
+  if(iso){const[y,mo,d]=iso.split('-');document.getElementById('qc_validade').value=`${d}/${mo}/${y}`;}
   qcCompute();
 });
 document.getElementById('qc_ctx').addEventListener('input',e=>{

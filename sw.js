@@ -1,4 +1,4 @@
-const CACHE = 'simlp-v85';
+const CACHE = 'simlp-v86';
 const SHELL = [
   './',
   './index.html',

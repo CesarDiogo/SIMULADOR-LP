@@ -178,9 +178,21 @@ h1{font-size:clamp(26px,4vw,40px);font-weight:900;letter-spacing:-.02em;margin-t
 .dtable.collapsed .dt-arrow{transform:rotate(-90deg)}
 .dtable-toggle .dt-arrow{margin-left:auto;font-style:normal;transition:transform .2s;display:inline-block;font-size:14px}
 
-.app-tabs{display:flex;gap:8px;margin:22px 0 6px;border-bottom:1px solid var(--line)}
+.app-tabs{display:flex;gap:8px;margin:22px 0 6px;border-bottom:1px solid var(--line);overflow-x:auto}
 .app-tab{font-family:var(--mono);font-size:13px;letter-spacing:.04em;font-weight:600;padding:11px 16px;border:none;background:transparent;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.15s}
 .app-tab:hover{color:var(--ink)}
+.rp-sub{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.rp-st.on{border-color:var(--acc);color:var(--acc)}
+.rp-row{display:grid;grid-template-columns:1fr 120px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:13px}
+.rp-row3{grid-template-columns:1fr 110px 40px}
+.rp-row small{color:var(--faint);font-size:10px;margin-left:4px}
+.rp-row.rp-h{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.rp-row input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 10px;font-family:var(--mono);font-size:14px}
+.rp-item{border-top:1px solid var(--line);padding:10px 0;margin-top:10px}
+.rp-prod{font-family:var(--mono);font-size:12px;color:var(--muted)} .rp-prod b{color:var(--ink)}
+.rp-ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:8px}
+.rp-m{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-family:var(--mono);display:flex;flex-direction:column;gap:2px}
+.rp-m span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)} .rp-m b{font-size:16px} .rp-m b.pos{color:var(--pos)} .rp-m b.neg{color:var(--neg)} .rp-m small{font-size:10px;color:var(--faint)}
 .app-tab.active{color:var(--acc);border-bottom-color:var(--acc)}
 .tab-hidden{display:none!important}
 .toolbar{display:flex;gap:12px;margin:22px 0 6px;flex-wrap:wrap;align-items:center}
@@ -269,6 +281,7 @@ datalist{display:none}
     <button class="app-tab" data-tab="desconto">Tabela de Desconto</button>
     <button class="app-tab" data-tab="variacao">Variação de Lista</button>
     <button class="app-tab" data-tab="rapido">Cálculo Rápido</button>
+    <button class="app-tab" data-tab="reps">Reps</button>
   </div>
 
   <div id="tab_preco">
@@ -385,6 +398,64 @@ datalist{display:none}
         <div class="field"><label>Dólar do dia</label><input type="number" step="0.0001" id="qc_dolar" placeholder="ex: 5,16"></div>
       </div>
       <div class="solve-side" id="qc_result" style="border-radius:10px;border:1px solid var(--line)"></div>
+    </div>
+  </div>
+
+  <div class="panel dtable tab-hidden" id="rep_panel">
+    <div class="glabel">Representantes</div>
+    <div class="dtable-body" style="display:block">
+      <div id="rp_login" style="display:none">
+        <p class="dtable-sub" id="rp_login_txt">Entre com o seu usuário de administrador do servidor dos reps.</p>
+        <div class="field" id="rp_setup_name_wrap" style="display:none;max-width:320px"><label>Seu nome</label><input id="rp_setup_name" value="Cesar Diogo"></div>
+        <div class="gfields dtable-ctx">
+          <div class="field"><label>Usuário</label><input id="rp_user" autocomplete="username" autocapitalize="none"></div>
+          <div class="field"><label>Senha</label><input id="rp_pass" type="password" autocomplete="current-password"></div>
+        </div>
+        <div class="dtable-actions"><button class="btn primary" id="rp_login_go">Entrar</button><span class="upd-status" id="rp_login_st"></span></div>
+      </div>
+      <div id="rp_main" style="display:none">
+        <div class="rp-sub">
+          <button class="btn rp-st on" data-rps="pub">Publicar tabela</button>
+          <button class="btn rp-st" data-rps="apr">Aprovações <span id="rp_apr_n"></span></button>
+          <button class="btn rp-st" data-rps="usr">Usuários</button>
+          <button class="btn" id="rp_logout" style="margin-left:auto">Sair</button>
+        </div>
+
+        <div id="rps_pub">
+          <p class="dtable-sub">Margem mínima de P&amp;L (US$/t) por família, com exceção por produto. Vai pro rep só o preço de lista, impostos e o piso já somado (custo + margem) — o CPV, a comissão e as margens não saem deste aparelho.</p>
+          <div class="upd-status" id="rp_pub_last"></div>
+          <div class="gfields dtable-ctx">
+            <div class="field"><label>Margem padrão P&amp;L (US$/t)</label><input type="number" step="0.01" id="rp_padrao" placeholder="ex: 20"></div>
+            <div class="field"><label>Presumida mínima (US$/t)</label><input type="number" step="0.01" id="rp_presmin" placeholder="0"></div>
+            <div class="field"><label>Amarelo a partir de (US$/t do piso)</label><input type="number" step="0.01" id="rp_amarelo" placeholder="4"></div>
+            <div class="field"><label>Enviar tabela de frete</label><select id="rp_frete"><option value="1">Sim</option><option value="0">Não</option></select></div>
+          </div>
+          <div id="rp_fam_table"></div>
+          <div class="glabel" style="margin-top:16px">Exceções por produto</div>
+          <div class="dtable-addprod">
+            <input type="text" id="rp_exc_input" list="dl_produto" placeholder="Buscar produto..." autocomplete="off">
+            <button class="btn" id="rp_exc_add">+ Exceção</button>
+          </div>
+          <div id="rp_exc_table"></div>
+          <div class="dtable-actions" style="margin-top:14px"><button class="btn primary" id="rp_publish">Publicar pros reps</button><span class="upd-status" id="rp_pub_st"></span></div>
+        </div>
+
+        <div id="rps_apr" style="display:none">
+          <div class="dtable-actions"><button class="btn" id="rp_apr_reload">Atualizar</button><select id="rp_apr_filter"><option value="pending">Pendentes</option><option value="all">Todos</option></select><span class="upd-status" id="rp_apr_st"></span></div>
+          <div id="rp_apr_list"></div>
+        </div>
+
+        <div id="rps_usr" style="display:none">
+          <div id="rp_usr_table"></div>
+          <div class="glabel" style="margin-top:16px">Novo representante</div>
+          <div class="gfields dtable-ctx">
+            <div class="field"><label>Nome</label><input id="rp_nu_name" placeholder="ex: João Silva"></div>
+            <div class="field"><label>Usuário (login)</label><input id="rp_nu_user" autocapitalize="none" placeholder="ex: joao"></div>
+            <div class="field"><label>Senha inicial</label><input id="rp_nu_pass" placeholder="mín. 6 caracteres"></div>
+          </div>
+          <div class="dtable-actions"><button class="btn primary" id="rp_nu_go">Criar</button><span class="upd-status" id="rp_usr_st"></span></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -684,7 +755,7 @@ function solvePrice(g,row,tAE,tAI,tAA){
 }
 
 // ---------- UI ----------
-const APP_VER='v90';
+const APP_VER='v91';
 let rows=[];
 let uid=0;
 function opt(arr,sel){return arr.map(v=>`<option ${v===sel?'selected':''}>${v}</option>`).join('')}
@@ -1691,6 +1762,8 @@ function showAppTab(tab){
   document.getElementById('dtable_panel').classList.toggle('tab-hidden', tab!=='desconto');
   document.getElementById('vl_panel').classList.toggle('tab-hidden', tab!=='variacao');
   document.getElementById('qc_panel').classList.toggle('tab-hidden', tab!=='rapido');
+  document.getElementById('rep_panel').classList.toggle('tab-hidden', tab!=='reps');
+  if(tab==='reps' && typeof rpShow==='function') rpShow();
   document.querySelectorAll('.app-tab').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
 }
 document.querySelectorAll('.app-tab').forEach(b=>b.addEventListener('click',()=>showAppTab(b.dataset.tab)));
@@ -1976,6 +2049,161 @@ document.getElementById('qc_ctx').addEventListener('input',e=>{
   }
   qcCompute();
 });
+
+// ---- Representantes (publicação de tabela sem custo, aprovações, usuários) ----
+const REP_API=(function(){ try{ return localStorage.getItem('simlp_rep_api_override')||''; }catch(e){ return ''; } })()||'https://simulador.13-140-216-2.sslip.io';
+const REP_CFG_KEY='simlp_rep_cfg_v1', REP_TOK_KEY='simlp_rep_token_v1';
+function rpCfg(){ try{ return Object.assign({fam:{},prod:{},padrao:'',presMin:'0',amarelo:'4',frete:'1'},JSON.parse(localStorage.getItem(REP_CFG_KEY))||{}); }catch(e){ return {fam:{},prod:{},padrao:'',presMin:'0',amarelo:'4',frete:'1'}; } }
+function rpSaveCfg(c){ try{ localStorage.setItem(REP_CFG_KEY,JSON.stringify(c)); }catch(e){} }
+function rpTok(){ try{ return localStorage.getItem(REP_TOK_KEY)||''; }catch(e){ return ''; } }
+async function rpApi(path,opt={}){
+  const h={'Content-Type':'application/json'}; const t=rpTok(); if(t) h.Authorization='Bearer '+t;
+  const r=await fetch(REP_API+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:'no-store'});
+  let j=null; try{ j=await r.json(); }catch(e){}
+  if(r.status===401){ try{ localStorage.removeItem(REP_TOK_KEY); }catch(e){} rpShow(); }
+  if(!r.ok) throw new Error((j&&j.error)||('erro '+r.status));
+  return j;
+}
+const rpEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rpProdOfKey(k){ const a=k.split('-'); return a.slice(3,a.length-2).join('-'); }
+function rpFamilies(){ const m=new Map(); for(const k in PR){ const f=String(PR[k][8]||'').trim()||'(sem família)'; m.set(f,(m.get(f)||0)+1); } return [...m.entries()].sort((a,b)=>b[1]-a[1]); }
+let rpNeedsAdmin=false;
+function rpShow(){
+  const logged=!!rpTok();
+  if(!logged){ rpApi('/api/setup').then(r=>{ rpNeedsAdmin=!!(r&&r.needs_admin);
+    document.getElementById('rp_login_txt').textContent=rpNeedsAdmin?'Primeiro acesso: crie o seu usuário de administrador (senha com 8+ caracteres). Só funciona uma vez.':'Entre com o seu usuário de administrador do servidor dos reps.';
+    document.getElementById('rp_setup_name_wrap').style.display=rpNeedsAdmin?'block':'none';
+    document.getElementById('rp_login_go').textContent=rpNeedsAdmin?'Criar meu acesso':'Entrar'; }).catch(e=>{ document.getElementById('rp_login_st').textContent='Servidor dos reps fora do ar ou sem internet ('+e.message+').'; }); }
+  document.getElementById('rp_login').style.display=logged?'none':'block';
+  document.getElementById('rp_main').style.display=logged?'block':'none';
+  if(logged){ rpRenderPub(); }
+}
+function rpSub(which){
+  ['pub','apr','usr'].forEach(s=>{ document.getElementById('rps_'+s).style.display=s===which?'block':'none'; });
+  document.querySelectorAll('.rp-st').forEach(b=>b.classList.toggle('on',b.dataset.rps===which));
+  if(which==='apr') rpLoadApr(); if(which==='usr') rpLoadUsers(); if(which==='pub') rpRenderPub();
+}
+function rpRenderPub(){
+  const c=rpCfg();
+  document.getElementById('rp_padrao').value=c.padrao; document.getElementById('rp_presmin').value=c.presMin; document.getElementById('rp_amarelo').value=c.amarelo; document.getElementById('rp_frete').value=c.frete;
+  const fams=rpFamilies();
+  document.getElementById('rp_fam_table').innerHTML='<div class="rp-row rp-h"><span>Família</span><span>Mín. P&amp;L US$/t</span></div>'+fams.map(([f,n])=>`<div class="rp-row"><span>${rpEsc(f)} <small>${n} linhas</small></span><input type="number" step="0.01" inputmode="decimal" data-rpfam="${rpEsc(f)}" value="${rpEsc(c.fam[f]??'')}" placeholder="padrão"></div>`).join('');
+  const ex=Object.keys(c.prod).sort();
+  document.getElementById('rp_exc_table').innerHTML=ex.length?ex.map(p=>`<div class="rp-row rp-row3"><span>${rpEsc(p)}</span><input type="number" step="0.01" inputmode="decimal" data-rpprod="${rpEsc(p)}" value="${rpEsc(c.prod[p])}"><button class="rm" data-rpdel="${rpEsc(p)}">✕</button></div>`).join(''):'<div class="rp-prod" style="padding:8px 0">Nenhuma exceção. Os produtos usam a margem da família.</div>';
+  rpApi('/api/table/meta').then(m=>{ document.getElementById('rp_pub_last').textContent=m&&m.id?('Última publicação: '+new Date(m.published_at*1000).toLocaleString('pt-BR')+' · '+(m.fname||'')+' · '+Number(m.n).toLocaleString('pt-BR')+' preços'):'Nada publicado ainda.'; }).catch(()=>{});
+}
+function rpReadCfgFromUI(){
+  const c=rpCfg();
+  c.padrao=document.getElementById('rp_padrao').value; c.presMin=document.getElementById('rp_presmin').value; c.amarelo=document.getElementById('rp_amarelo').value; c.frete=document.getElementById('rp_frete').value;
+  document.querySelectorAll('[data-rpfam]').forEach(i=>{ if(i.value==='') delete c.fam[i.dataset.rpfam]; else c.fam[i.dataset.rpfam]=i.value; });
+  document.querySelectorAll('[data-rpprod]').forEach(i=>{ c.prod[i.dataset.rpprod]=i.value; });
+  rpSaveCfg(c); return c;
+}
+function rpBuildPayload(c){
+  const num=v=>(v===''||v==null||Number.isNaN(+v))?null:+v;
+  const padrao=num(c.padrao), presMin=num(c.presMin)||0;
+  const r2=v=>v==null?null:Math.round(v*100)/100;
+  const p={}; const famPadrao=new Set(), prodSemCpv=new Set(); let n=0;
+  for(const k in PR){
+    const [O_pr,Q_pr,W_pr,X_pr,Y_pr,AD_pr,AE_pr,MP_pr,FAM_pr]=PR[k];
+    const prod=rpProdOfKey(k); const fam=String(FAM_pr||'').trim()||'(sem família)';
+    let min=num(c.prod[prod]); if(min==null) min=num(c.fam[fam]); if(min==null){ min=padrao; famPadrao.add(fam); }
+    const AC=(O_pr!==null&&Q_pr!==null)?(O_pr+Q_pr+(MP_pr||0)-(isPrimaz(FAM_pr)?0:20)):null;
+    const fAE=AC==null?null:AC+presMin;
+    const fAI=(O_pr==null||min==null)?null:O_pr+min;
+    if(O_pr==null) prodSemCpv.add(prod);
+    p[k]=[Y_pr||0, X_pr||0, AE_pr||0, (AD_pr>0)?1:0, W_pr||0, r2(fAE), r2(fAI)]; n++;
+  }
+  const dd={periodo:DD.periodo,fat:DD.fat,exp:DD.exp,ufExp:DD.ufExp,emb:DD.emb,moeda:DD.moeda,tipoPgto:DD.tipoPgto,i4:DD.i4};
+  const payload={v:1,at:Date.now(),fname:BASEFNAME||'',per:PER,fuf:FUF,ic:IC,dd,p,fb:(c.frete==='1'&&FB)?FB:null,amarelo:num(c.amarelo)||0,fat2orig:FAT2ORIG,
+    cols:['lista','icms_emb_pct','pis_cofins_emb','pis_flag','comissao_pct','piso_presumida','piso_pl']};
+  return {payload,famPadrao:[...famPadrao],prodSemCpv:[...prodSemCpv],n};
+}
+async function rpPublish(){
+  const st=document.getElementById('rp_pub_st'); st.className='upd-status'; st.textContent='';
+  if(!PR||!Object.keys(PR).length){ st.className='upd-status err'; st.textContent='Suba a planilha de preços antes de publicar.'; return; }
+  const c=rpReadCfgFromUI();
+  const {payload,famPadrao,prodSemCpv,n}=rpBuildPayload(c);
+  const padrao=c.padrao===''?null:+c.padrao;
+  let aviso='Publicar '+n.toLocaleString('pt-BR')+' preços pros reps?\n';
+  if(famPadrao.length) aviso+='\n⚠ Usando MARGEM PADRÃO ('+(padrao==null?'NÃO PREENCHIDA → sem piso, vira pedido de aprovação':'US$ '+padrao)+') em: '+famPadrao.join(', ')+'.\nPode ter ficado sem preencher sem querer.\n';
+  if(prodSemCpv.length) aviso+='\n⚠ '+prodSemCpv.length+' produto(s) sem CPV na planilha: para o rep aparecem como "sem referência" (pedem aprovação).\n';
+  if(!confirm(aviso+'\nConfirma?')) return;
+  st.textContent='Publicando...';
+  try{ const r=await rpApi('/api/admin/publish',{method:'POST',body:{payload}}); st.className='upd-status ok'; st.textContent='✓ Publicado: '+Number(r.n).toLocaleString('pt-BR')+' preços. Os reps recebem quando abrirem o app com internet.'; rpRenderPub(); }
+  catch(e){ st.className='upd-status err'; st.textContent='✗ '+e.message; }
+}
+function rpEvalItem(g,it){
+  const row={produto:it.produto,fat:it.fat,exp:it.exp,ufExp:it.ufExp||'',emb:it.emb,listaRep:'SIM',frete:String(it.freteUsado||0),venda:String(it.preco),vendaMoeda:'USD',cidade:''};
+  const gg={periodo:g.periodo,moeda:g.moeda,dolar:g.dolar,tipo:g.tipo,validade:g.validade,ddf:g.ddf,freightMonth:g.freightMonth||''};
+  try{ return calc(gg,row); }catch(e){ return {err:e.message}; }
+}
+let rpAprCache=[];
+async function rpLoadApr(){
+  const st=document.getElementById('rp_apr_st'); st.textContent='Carregando...';
+  try{ const r=await rpApi('/api/requests'); rpAprCache=r.requests; st.textContent=''; rpRenderApr(); }
+  catch(e){ st.textContent='✗ '+e.message; }
+}
+function rpRenderApr(){
+  const f=document.getElementById('rp_apr_filter').value; const c=rpCfg();
+  const list=rpAprCache.filter(x=>f==='all'||x.status==='pending');
+  const pend=rpAprCache.filter(x=>x.status==='pending').length; document.getElementById('rp_apr_n').textContent=pend?'('+pend+')':'';
+  const lab={pending:'⏳ Pendente',approved:'✅ Aprovado',refused:'❌ Recusado'};
+  const mf=v=>(v==null||Number.isNaN(v))?'—':nfmt(v);
+  document.getElementById('rp_apr_list').innerHTML=!list.length?'<div class="empty">Nenhum pedido.</div>':list.map(x=>{
+    const g=x.cond.g||{};
+    const itens=(x.cond.itens||[]).map(it=>{ const r=rpEvalItem(g,it);
+      const fam=(PR[[g.periodo,it.fat,it.exp,it.produto,it.emb,g.moeda].join('-')]||[])[8];
+      let mn=c.prod[it.produto]; if(mn==null||mn==='') mn=c.fam[String(fam||'').trim()||'(sem família)']; if(mn==null||mn==='') mn=c.padrao;
+      const mi=(lab,v,extra)=>`<div class="rp-m"><span>${lab}</span><b class="${cls(v)}">${mf(v)}</b>${extra?`<small>${extra}</small>`:''}</div>`;
+      return `<div class="rp-item"><div class="rp-prod"><b>${rpEsc(it.produto)}</b> · ${rpEsc(it.emb)} · ${rpEsc(it.fat)}→${rpEsc(it.exp)} · ${rpEsc(it.cidade?it.cidade+'/'+it.uf:'FOB')}${it.freteUsado?` · frete R$ ${nfmt(it.freteUsado)}/t`:''}</div>
+        <div class="rp-ms"><div class="rp-m"><span>Preço</span><b>US$ ${nfmt(it.preco)}</b><small>lista ${nfmt(it.lista)}</small></div>
+        ${r.err?`<div class="rp-m pl-warn">${rpEsc(r.err)}</div>`:mi('Presumida',r.AE,'')+mi('P&amp;L',r.AI,'mín '+rpEsc(mn===''||mn==null?'—':mn))+mi('Desconto SF',r.AA,'')}</div></div>`; }).join('');
+    return `<div class="panel" style="padding:14px;margin:12px 0">
+      <div style="font-family:var(--mono);font-size:12px"><b>#${x.id}</b> · ${rpEsc(x.rep)} · ${new Date(x.created_at*1000).toLocaleString('pt-BR')} · <b>${lab[x.status]||x.status}</b></div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:4px">Cliente: ${rpEsc(x.cond.cliente||'—')} · ${rpEsc(g.periodo)} · lista ${rpEsc(g.moeda)} · ${g.tipo==='DDF'?rpEsc(g.ddf)+' DDF':'venc '+rpEsc(g.validadeBR||'—')} · dólar ${rpEsc(g.dolar)}${x.cond.obs?'<br>Obs: '+rpEsc(x.cond.obs):''}</div>
+      ${itens}
+      ${x.note?`<div style="font-family:var(--mono);font-size:12px;color:var(--muted)">Obs sua: ${rpEsc(x.note)}</div>`:''}
+      <div class="dtable-actions"><button class="btn primary" data-rpdec="approved" data-rpid="${x.id}">Aprovar</button><button class="btn" data-rpdec="refused" data-rpid="${x.id}">Recusar</button></div>
+    </div>`; }).join('');
+}
+async function rpDecide(id,status){
+  const note=prompt(status==='approved'?'Aprovar. Recado pro rep (opcional):':'Recusar. Motivo pro rep (opcional):','');
+  if(note===null) return;
+  try{ await rpApi('/api/admin/requests/'+id,{method:'POST',body:{status,note}}); await rpLoadApr(); }catch(e){ alert('Erro: '+e.message); }
+}
+async function rpLoadUsers(){
+  const st=document.getElementById('rp_usr_st');
+  try{ const r=await rpApi('/api/admin/users');
+    document.getElementById('rp_usr_table').innerHTML=r.users.map(u=>`<div class="rp-item"><div class="rp-prod"><b>${rpEsc(u.name)}</b> · ${rpEsc(u.username)} · ${u.role==='admin'?'admin':'rep'} · ${u.active?'ativo':'<span class="pl-warn">bloqueado</span>'}<br>último acesso: ${u.last_seen?new Date(u.last_seen*1000).toLocaleString('pt-BR'):'nunca'}</div>
+      ${u.role==='admin'?'':`<div class="dtable-actions"><button class="btn" data-rpblock="${u.id}" data-rpact="${u.active?0:1}">${u.active?'Bloquear':'Desbloquear'}</button><button class="btn" data-rppw="${u.id}">Nova senha</button></div>`}</div>`).join('');
+  }catch(e){ st.className='upd-status err'; st.textContent='✗ '+e.message; }
+}
+document.getElementById('rp_login_go').addEventListener('click',async()=>{
+  const st=document.getElementById('rp_login_st'); st.className='upd-status'; st.textContent='Entrando...';
+  try{ if(rpNeedsAdmin){ await rpApi('/api/setup',{method:'POST',body:{username:document.getElementById('rp_user').value,password:document.getElementById('rp_pass').value,name:document.getElementById('rp_setup_name').value}}); rpNeedsAdmin=false; }
+    const r=await rpApi('/api/login',{method:'POST',body:{username:document.getElementById('rp_user').value,password:document.getElementById('rp_pass').value}});
+    if(r.role!=='admin'){ st.className='upd-status err'; st.textContent='Esse usuário não é administrador.'; return; }
+    localStorage.setItem(REP_TOK_KEY,r.token); document.getElementById('rp_pass').value=''; st.textContent=''; rpShow(); }
+  catch(e){ st.className='upd-status err'; st.textContent='✗ '+e.message; }
+});
+document.getElementById('rp_logout').addEventListener('click',async()=>{ try{ await rpApi('/api/logout',{method:'POST'}); }catch(e){} try{ localStorage.removeItem(REP_TOK_KEY); }catch(e){} rpShow(); });
+document.querySelectorAll('.rp-st').forEach(b=>b.addEventListener('click',()=>rpSub(b.dataset.rps)));
+document.getElementById('rp_publish').addEventListener('click',rpPublish);
+document.getElementById('rp_exc_add').addEventListener('click',()=>{ const p=document.getElementById('rp_exc_input').value.trim(); if(!p) return; const c=rpReadCfgFromUI(); if(!(p in c.prod)) c.prod[p]=c.padrao||''; rpSaveCfg(c); document.getElementById('rp_exc_input').value=''; rpRenderPub(); });
+document.getElementById('rps_pub').addEventListener('click',e=>{ const d=e.target.dataset.rpdel; if(d==null) return; const c=rpReadCfgFromUI(); delete c.prod[d]; rpSaveCfg(c); rpRenderPub(); });
+document.getElementById('rps_pub').addEventListener('change',e=>{ if(e.target.matches('input,select')) rpReadCfgFromUI(); });
+document.getElementById('rp_apr_reload').addEventListener('click',rpLoadApr);
+document.getElementById('rp_apr_filter').addEventListener('change',rpRenderApr);
+document.getElementById('rp_apr_list').addEventListener('click',e=>{ const d=e.target.dataset; if(d.rpdec) rpDecide(+d.rpid,d.rpdec); });
+document.getElementById('rp_usr_table').addEventListener('click',async e=>{ const d=e.target.dataset;
+  try{ if(d.rpblock){ if(+d.rpact===0&&!confirm('Bloquear este rep? A tabela é apagada do celular dele na próxima vez que conectar.')) return; await rpApi('/api/admin/users/'+d.rpblock,{method:'POST',body:{active:+d.rpact===1}}); rpLoadUsers(); }
+       if(d.rppw){ const pw=prompt('Nova senha (mín. 6 caracteres):',''); if(!pw) return; await rpApi('/api/admin/users/'+d.rppw,{method:'POST',body:{password:pw}}); alert('Senha trocada. Passe a nova senha pro rep.'); } }
+  catch(err){ alert('Erro: '+err.message); } });
+document.getElementById('rp_nu_go').addEventListener('click',async()=>{ const st=document.getElementById('rp_usr_st'); st.className='upd-status';
+  try{ await rpApi('/api/admin/users',{method:'POST',body:{name:document.getElementById('rp_nu_name').value,username:document.getElementById('rp_nu_user').value,password:document.getElementById('rp_nu_pass').value,role:'rep'}});
+    st.className='upd-status ok'; st.textContent='✓ Criado. Mande pro rep o link, o usuário e a senha.'; ['rp_nu_name','rp_nu_user','rp_nu_pass'].forEach(i=>document.getElementById(i).value=''); rpLoadUsers(); }
+  catch(e){ st.className='upd-status err'; st.textContent='✗ '+e.message; } });
 
 // init
 const saved=loadSavedBase();

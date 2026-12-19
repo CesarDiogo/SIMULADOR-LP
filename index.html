@@ -2053,7 +2053,7 @@ document.getElementById('qc_ctx').addEventListener('input',e=>{
 // ---- Representantes (publicação de tabela sem custo, aprovações, usuários) ----
 const REP_API=(function(){ try{ return localStorage.getItem('simlp_rep_api_override')||''; }catch(e){ return ''; } })()||'https://simulador.13-140-216-2.sslip.io';
 const REP_CFG_KEY='simlp_rep_cfg_v1', REP_TOK_KEY='simlp_rep_token_v1';
-function rpCfg(){ try{ return Object.assign({fam:{},prod:{},padrao:'',presMin:'0',amarelo:'4',frete:'1'},JSON.parse(localStorage.getItem(REP_CFG_KEY))||{}); }catch(e){ return {fam:{},prod:{},padrao:'',presMin:'0',amarelo:'4',frete:'1'}; } }
+function rpCfg(){ try{ return Object.assign({fam:{},prod:{},padrao:'',presMin:'5',amarelo:'4',frete:'1'},JSON.parse(localStorage.getItem(REP_CFG_KEY))||{}); }catch(e){ return {fam:{},prod:{},padrao:'',presMin:'5',amarelo:'4',frete:'1'}; } }
 function rpSaveCfg(c){ try{ localStorage.setItem(REP_CFG_KEY,JSON.stringify(c)); }catch(e){} }
 function rpTok(){ try{ return localStorage.getItem(REP_TOK_KEY)||''; }catch(e){ return ''; } }
 async function rpApi(path,opt={}){

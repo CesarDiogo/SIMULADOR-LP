@@ -245,7 +245,7 @@ datalist{display:none}
         <label class="btn primary upd-btn">Atualizar tabela
           <input type="file" id="file_base" accept=".xlsx,.xlsm" hidden>
         </label>
-        <button class="btn" id="reset_base" title="Voltar à base original embutida">Restaurar original</button>
+        <button class="btn" id="reset_base" title="Apaga a base salva neste aparelho">Limpar base</button>
       </div>
     </div>
     <div class="upd-status" id="upd_status"></div>
@@ -684,7 +684,7 @@ function solvePrice(g,row,tAE,tAI,tAA){
 }
 
 // ---------- UI ----------
-const APP_VER='v89';
+const APP_VER='v90';
 let rows=[];
 let uid=0;
 function opt(arr,sel){return arr.map(v=>`<option ${v===sel?'selected':''}>${v}</option>`).join('')}
@@ -1149,7 +1149,8 @@ function updatePeriodRef(){
 function setBaseInfo(when){
   const el=document.getElementById('base_info');
   const n=Object.keys(PR).length.toLocaleString('pt-BR');
-  const w = when ? ' · base atualizada em '+new Date(when).toLocaleString('pt-BR') : ' · base original';
+  const w = when ? ' · base atualizada em '+new Date(when).toLocaleString('pt-BR') : '';
+  if(!Object.keys(PR).length){ el.innerHTML='<span class="base-warn">⚠ Nenhuma base carregada. Suba a planilha de preços (Simulador_LP.xlsx) abaixo.</span>'; return; }
   const fn = BASEFNAME ? '<b>'+BASEFNAME+'</b><br>' : '';
   // base gravada por versão antiga do app não tem o Ajuste MP -> margem presumida sai errada
   const k0=Object.keys(PR)[0];
@@ -1242,10 +1243,11 @@ document.getElementById('file_base').addEventListener('change', async e=>{
 document.getElementById('reset_base').addEventListener('click',()=>{
   try{localStorage.removeItem(LS_KEY);localStorage.removeItem(LS_META);}catch(e){}
   BASEFNAME='';
+  if(!confirm('Apagar a base salva neste aparelho? Vai precisar subir a planilha de novo.')) return;
   applyBase(JSON.parse(JSON.stringify(DEFAULT_DATA)));
   refreshGlobals(); dtRefreshContext(); vlRefreshContext(); qcRefreshContext(); rows.forEach(renderResult); setBaseInfo(null);
   document.getElementById('upd_status').className='upd-status';
-  document.getElementById('upd_status').textContent='Base restaurada para a original embutida.';
+  document.getElementById('upd_status').textContent='Base apagada deste aparelho. Suba a planilha de preços.';
 });
 
 document.getElementById('file_freight').addEventListener('change', async e=>{

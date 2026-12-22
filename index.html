@@ -178,7 +178,9 @@ h1{font-size:clamp(26px,4vw,40px);font-weight:900;letter-spacing:-.02em;margin-t
 .dtable.collapsed .dt-arrow{transform:rotate(-90deg)}
 .dtable-toggle .dt-arrow{margin-left:auto;font-style:normal;transition:transform .2s;display:inline-block;font-size:14px}
 
-.app-tabs{display:flex;gap:8px;margin:22px 0 6px;border-bottom:1px solid var(--line);overflow-x:auto}
+.app-tabs{display:flex;gap:8px;margin:22px 0 6px;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.app-tabs::-webkit-scrollbar{display:none}
+.app-tab{flex:none;white-space:nowrap}
 .app-tab{font-family:var(--mono);font-size:13px;letter-spacing:.04em;font-weight:600;padding:11px 16px;border:none;background:transparent;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.15s}
 .app-tab:hover{color:var(--ink)}
 .rp-sub{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
@@ -755,7 +757,7 @@ function solvePrice(g,row,tAE,tAI,tAA){
 }
 
 // ---------- UI ----------
-const APP_VER='v91';
+const APP_VER='v92';
 let rows=[];
 let uid=0;
 function opt(arr,sel){return arr.map(v=>`<option ${v===sel?'selected':''}>${v}</option>`).join('')}
@@ -943,11 +945,20 @@ function addRow(){
   renderAll();
 }
 
+function autoExp(r){
+  if(!r.produto||!r.fat||!DD.produto.includes(r.produto)) return false;
+  const g=getGlobals(); const k=x=>[g.periodo,r.fat,x,r.produto,r.emb,g.moeda].join('-');
+  const ex=DD.exp.filter(x=>PR[k(x)]); if(!ex.length) return false;
+  const nx=ex.includes(r.fat)?r.fat:(ex.includes(r.exp)?r.exp:ex[0]);
+  if(nx===r.exp) return false; r.exp=nx; return true;
+}
 // events
 document.getElementById('rows').addEventListener('input',e=>{
   const f=e.target.dataset.f; if(!f) return;
   const card=e.target.closest('.card'); const id=+card.dataset.id;
   const r=rows.find(x=>x.id===id); r[f]=e.target.value;
+  // Exp automático: escolheu Produto ou trocou Fat -> Exp vai pro mesmo do Fat (se tiver preço); senão o 1º Exp com preço
+  if((f==='fat'||f==='produto') && autoExp(r)){ const se=card.querySelector('select[data-f="exp"]'); if(se) se.value=r.exp; }
   // trocar Fat/UF muda a lista de cidades do frete -> re-renderiza a linha
   // só limpa a cidade se ela não existir na lista do novo Fat/UF (antes apagava sempre)
   if((f==='ufExp'||f==='fat') && FB){ if(r.cidade && !citiesFor(r.fat,r.ufExp).includes(r.cidade)) r.cidade=''; renderAll(); return; }

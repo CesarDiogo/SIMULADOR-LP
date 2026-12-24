@@ -380,8 +380,9 @@ datalist{display:none}
   <div class="panel dtable" id="qc_panel">
     <div class="glabel dtable-toggle" id="qc_toggle">Cálculo Rápido <span class="dt-arrow">▾</span></div>
     <div class="dtable-body" id="qc_body">
-      <p class="dtable-sub">Pra produto que não está na lista: pega o preço que te passaram, tira o desconto médio, e o simulador faz o resto (imposto já embutido na lista + ICMS da unidade + PIS/COFINS se for entrega, + frete). Fator ICMS e Fator Embutido são calculados sozinhos pela unidade escolhida (editáveis). Se não informar Local de Entrega, o resultado é FOB puro, sem PIS/COFINS.</p>
+      <p class="dtable-sub">Pra produto que não está na lista: pega o preço que te passaram, tira o desconto médio, e o simulador faz o resto. Preenchido, ele entra sozinho nas mensagens da aba Decisão de Preço (imposto já embutido na lista + ICMS da unidade + PIS/COFINS se for entrega, + frete). Fator ICMS e Fator Embutido são calculados sozinhos pela unidade escolhida (editáveis). Se não informar Local de Entrega, o resultado é FOB puro, sem PIS/COFINS.</p>
       <div class="gfields dtable-ctx" id="qc_ctx">
+        <div class="field"><label>Produto <span style="color:var(--faint)">(nome p/ msg)</span></label><input type="text" id="qc_nome" placeholder="ex: 08-40-00" autocomplete="off"></div>
         <div class="field"><label>Período <span style="color:var(--faint)">(p/ ano do ICMS)</span></label><select id="qc_periodo"></select></div>
         <div class="field"><label>Unidade (Fat)</label><select id="qc_fat"></select></div>
         <div class="field"><label>UF Destino <span style="color:var(--faint)">(entrega)</span></label><select id="qc_ufExp"><option value="">(sem entrega · mesma UF)</option></select></div>
@@ -757,7 +758,7 @@ function solvePrice(g,row,tAE,tAI,tAA){
 }
 
 // ---------- UI ----------
-const APP_VER='v92';
+const APP_VER='v93';
 let rows=[];
 let uid=0;
 function opt(arr,sel){return arr.map(v=>`<option ${v===sel?'selected':''}>${v}</option>`).join('')}
@@ -1054,6 +1055,10 @@ function pct(v){ return (v==null)?'—':((Number(v)*100).toLocaleString('pt-BR',
 function buildMessage(interna,usdRef){
   const g=getGlobals();
   const qs=[]; rows.forEach(r=>{ const q=rowQuote(g,r); if(q) qs.push(q); });
+  // Cálculo Rápido preenchido entra junto (mesma moeda/PTAX da Decisão de Preço)
+  if(typeof qcCompute==='function'){ qcCompute(); }
+  if(QC_LAST){ const ptx=parseFloat(g.dolar)||0; const p=QC_LAST.priceUSD;
+    qs.push(Object.assign({}, QC_LAST, {moeda:g.moeda, ptx, valor: g.moeda==='BRL'?('R$ '+nfmt(p*ptx)):('US$ '+nfmt(p)), valorUSD:'US$ '+nfmt(p), AE:null, AI:null, AA:null})); }
   if(qs.length===0) return '';
   const per=PER[g.periodo]||{};
   const isBRL=qs[0].moeda==='BRL';
@@ -1074,7 +1079,7 @@ function buildMessage(interna,usdRef){
   // margens sempre em US$ (padrão interno) e sem símbolo de moeda
   const mval=v=>(v==null||Number.isNaN(v))?'—':nfmt(v);
   // linha extra só na versão interna: margens do produto
-  const extra=q=> interna ? ('\n   ↳ Presumida '+mval(q.AE)+' · P&L '+mval(q.AI)+' · Desconto '+mval(q.AA)) : '';
+  const extra=q=> (interna&&!q.qc) ? ('\n   ↳ Presumida '+mval(q.AE)+' · P&L '+mval(q.AI)+' · Desconto '+mval(q.AA)) : '';
   const blocos=[];
   // CIF agrupado por cidade/UF (destino)
   const cifG={}; qs.filter(q=>q.cond==='CIF').forEach(q=>{ const k=q.cidade+'/'+q.uf; (cifG[k]=cifG[k]||[]).push(q); });
@@ -1980,7 +1985,9 @@ function qcRefreshContext(){
   qcCompute();
 }
 
+let QC_LAST=null; // cotação do Cálculo Rápido pra entrar na msg da Decisão de Preço
 function qcCompute(){
+  QC_LAST=null;
   const box=document.getElementById('qc_result'); if(!box) return;
   const fat=document.getElementById('qc_fat').value;
   const ufExp=document.getElementById('qc_ufExp').value;
@@ -2029,6 +2036,12 @@ function qcCompute(){
     }
   }
   box.innerHTML=html;
+  // guarda a cotação: CIF se tem frete e dá pra converter (dólar do QC ou o da Decisão), senão FOB
+  const dolMsg=(!Number.isNaN(dolar)&&dolar)?dolar:(parseFloat(document.getElementById('g_dolar')?.value)||0);
+  const nome=(document.getElementById('qc_nome').value||'').trim()||'Produto (cálculo rápido)';
+  const usaCif=temFrete&&!!cidade&&dolMsg>0;
+  QC_LAST={produto:nome, cond:usaCif?'CIF':'FOB', cidade:usaCif?cidade:'', uf:ufExp||FUF[fat]||'', origem:FAT2ORIG[fat]||fat,
+           priceUSD: usaCif?(fob+fr.value/dolMsg):fob, venc: fmtDateBR(brToISO(document.getElementById('qc_validade').value)), qc:true};
 }
 document.getElementById('qc_toggle').addEventListener('click',()=>{
   document.getElementById('qc_panel').classList.toggle('collapsed');
